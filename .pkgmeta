@@ -1,0 +1,4 @@
+package-as: EquipIconSearch
+
+ignore:
+  - tools

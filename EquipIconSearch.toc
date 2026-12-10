@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: Equip Icon Search
+## Notes: Search icons by name when creating or editing an Equipment Manager set
+## Author: molnare
+## Version: @project-version@
+## SavedVariables: EquipIconSearchDB
+
+IconNames.lua
+EquipIconSearch.lua
