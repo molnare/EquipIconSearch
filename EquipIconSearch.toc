@@ -4,6 +4,7 @@
 ## Author: molnare
 ## Version: @project-version@
 ## SavedVariables: EquipIconSearchDB
+## X-Curse-Project-ID: 1867810
 
 IconNames.lua
 EquipIconSearch.lua
