@@ -1,13 +1,13 @@
 # Equip Icon Search
 
-A World of Warcraft addon for **WoW Forever** that lets you search icons by name when you create or edit an Equipment Manager set.
+A World of Warcraft addon for **WoW Forever** that lets you search icons by name when you create or edit an Equipment Manager set or a macro.
 
-When the set popup opens, a **Search Icons** window appears beside it. Type to filter, click an icon to select it, then press the popup's **Okay** as usual.
+When the icon popup opens, a **Search Icons** window appears beside it. Type to filter, click an icon to select it, then press the popup's **Okay** as usual.
 
 ## Usage
 
 - **Search:** every word you type must appear in the icon's file name, in any order, and partial words count. `holy aura` finds `spell_holy_devotionaura`; `sword`, `plate`, `frost` or `warrior` narrow things down quickly. A number finds the icon with that file ID.
-- **Hover** an icon to see its file name and ID. The icon currently chosen for the set is outlined.
+- **Hover** an icon to see its file name and ID. The icon currently chosen is outlined.
 - **Search Icons / Hide Search** (next to Okay) shows or hides the window. The choice is remembered.
 - `/eis` does the same as the button.
 

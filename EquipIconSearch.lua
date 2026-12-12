@@ -1,21 +1,23 @@
--- Equip Icon Search: a searchable icon window beside the Equipment Manager's create / edit set popup.
--- Picking an icon selects it in Blizzard's popup; Blizzard's Okay button then saves the set as usual.
+-- Equip Icon Search: a searchable icon window beside Blizzard's icon popups for equipment sets and macros.
+-- Picking an icon selects it in Blizzard's popup; Blizzard's Okay button then saves as usual.
 local _, ns = ...
 
 local ICON_SIZE, ICON_GAP, COLS, ROWS = 36, 4, 7, 8
 local ROW_HEIGHT = ICON_SIZE + ICON_GAP
 
-local win, toggleButton
-local allIcons      -- every icon fileID the game offers for sets, in Blizzard's order
+-- Blizzard popups we attach to. Both inherit IconSelectorPopupFrameTemplate.
+-- MacroPopupFrame belongs to the load-on-demand Blizzard_MacroUI, so it may not exist at login.
+local POPUP_NAMES = { "GearManagerPopupFrame", "MacroPopupFrame" }
+
+local win
+local activePopup   -- the popup the search window is currently serving
+local toggles = {}  -- popup -> its toggle button
+local allIcons      -- every icon fileID the game offers, in Blizzard's order
 local results = {}  -- allIcons filtered by the current search
 local query = ""
 
 local function Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99EquipIconSearch|r: " .. tostring(msg))
-end
-
-local function GetPopup()
-    return _G.GearManagerPopupFrame
 end
 
 local function IsWanted()
@@ -94,7 +96,7 @@ end
 
 local function CurrentIcon(popup)
     local button = SelectedIconButton(popup)
-    return button and button.GetIconTexture and button:GetIconTexture()
+    return button and button.GetIconTexture and ToFileID(button:GetIconTexture())
 end
 
 local function ApplyIcon(popup, fileID)
@@ -126,7 +128,7 @@ local function UpdateGrid()
     local totalRows = math.ceil(#results / COLS)
     FauxScrollFrame_Update(scroll, totalRows, ROWS, ROW_HEIGHT)
     local offset = FauxScrollFrame_GetOffset(scroll)
-    local current = CurrentIcon(GetPopup())
+    local current = activePopup and CurrentIcon(activePopup)
     for i, button in ipairs(win.buttons) do
         local id = results[offset * COLS + i]
         button.fileID = id
@@ -150,20 +152,20 @@ local function OnIconEnter(button)
 end
 
 local function OnIconClick(button)
-    if button.fileID then
-        ApplyIcon(GetPopup(), button.fileID)
+    if button.fileID and activePopup then
+        ApplyIcon(activePopup, button.fileID)
         UpdateGrid()
     end
 end
 
 local SetSearchShown
 
-local function CreateWindow(popup)
-    win = CreateFrame("Frame", "EquipIconSearchWindow", popup, "BackdropTemplate")
+local function CreateWindow()
+    win = CreateFrame("Frame", "EquipIconSearchWindow", UIParent, "BackdropTemplate")
+    win:Hide()
     win:SetSize(COLS * ROW_HEIGHT + 70, ROWS * ROW_HEIGHT + 100)
-    win:SetPoint("TOPLEFT", popup, "TOPRIGHT", 4, 0)
-    win:SetFrameStrata("DIALOG")
     win:SetToplevel(true)
+    win:SetClampedToScreen(true)
     win:EnableMouse(true)
     win:SetBackdrop({
         bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -242,25 +244,33 @@ end
 -- Toggle button and hooks
 ---------------------------------------------------------------------------
 
-local function UpdateToggle()
-    if toggleButton then
-        toggleButton:SetText(IsWanted() and "Hide Search" or "Search Icons")
+local function UpdateToggles()
+    for _, button in pairs(toggles) do
+        button:SetText(IsWanted() and "Hide Search" or "Search Icons")
     end
 end
 
-SetSearchShown = function(show)
-    EquipIconSearchDB = EquipIconSearchDB or {}
-    EquipIconSearchDB.hidden = not show
-    local popup = GetPopup()
-    if show and popup and popup:IsShown() then
-        if not win then CreateWindow(popup) end
+-- Shows the search window beside the active popup, or hides it when unwanted or no popup is open.
+local function Refresh()
+    if activePopup and IsWanted() then
+        if not win then CreateWindow() end
+        win:SetParent(activePopup)
+        win:SetFrameStrata("DIALOG")
+        win:ClearAllPoints()
+        win:SetPoint("TOPLEFT", activePopup, "TOPRIGHT", 4, 0)
         win:Show()
         UpdateGrid()
         win.searchBox:SetFocus()
     elseif win then
         win:Hide()
     end
-    UpdateToggle()
+    UpdateToggles()
+end
+
+SetSearchShown = function(show)
+    EquipIconSearchDB = EquipIconSearchDB or {}
+    EquipIconSearchDB.hidden = not show
+    Refresh()
 end
 
 local function CreateToggle(popup)
@@ -268,37 +278,64 @@ local function CreateToggle(popup)
     local okay = (borderBox and borderBox.OkayButton) or popup.OkayButton
     -- Parent to the same frame as Okay so the popup's border art doesn't draw over it.
     local parent = (okay and okay:GetParent()) or borderBox or popup
-    toggleButton = CreateFrame("Button", "EquipIconSearchToggle", parent, "UIPanelButtonTemplate")
-    toggleButton:SetSize(100, 22)
+    local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    button:SetSize(100, 22)
     if okay then
-        toggleButton:SetPoint("RIGHT", okay, "LEFT", -6, 0)
-        toggleButton:SetFrameStrata(okay:GetFrameStrata())
-        toggleButton:SetFrameLevel(okay:GetFrameLevel() + 1)
+        button:SetPoint("RIGHT", okay, "LEFT", -6, 0)
+        button:SetFrameStrata(okay:GetFrameStrata())
+        button:SetFrameLevel(okay:GetFrameLevel() + 1)
     else
-        toggleButton:SetPoint("BOTTOMLEFT", popup, "BOTTOMLEFT", 12, 12)
-        toggleButton:SetFrameLevel(parent:GetFrameLevel() + 10)
+        button:SetPoint("BOTTOMLEFT", popup, "BOTTOMLEFT", 12, 12)
+        button:SetFrameLevel(parent:GetFrameLevel() + 10)
     end
-    toggleButton:SetScript("OnClick", function() SetSearchShown(not IsWanted()) end)
-    UpdateToggle()
+    button:SetScript("OnClick", function()
+        -- With both popups open, the window moves to the one whose button was clicked.
+        if IsWanted() and activePopup ~= popup then
+            activePopup = popup
+            Refresh()
+        else
+            activePopup = popup
+            SetSearchShown(not IsWanted())
+        end
+    end)
+    toggles[popup] = button
+    UpdateToggles()
 end
 
-local function Hook()
-    local popup = GetPopup()
-    if not popup then return false end
-    CreateToggle(popup)
-    popup:HookScript("OnShow", function() SetSearchShown(IsWanted()) end)
-    popup:HookScript("OnHide", function() if win then win:Hide() end end)
-    return true
+local function OnPopupHide(popup)
+    if activePopup ~= popup then return end
+    activePopup = nil
+    -- Hand the window over if the other popup is still open.
+    for other in pairs(toggles) do
+        if other ~= popup and other:IsVisible() then activePopup = other end
+    end
+    Refresh()
+end
+
+-- Attaches to every popup that exists by now; returns true once all of them are attached.
+local function HookPopups()
+    local complete = true
+    for _, name in ipairs(POPUP_NAMES) do
+        local popup = _G[name]
+        if not popup then
+            complete = false
+        elseif not toggles[popup] then
+            CreateToggle(popup)
+            popup:HookScript("OnShow", function(self)
+                activePopup = self
+                Refresh()
+            end)
+            popup:HookScript("OnHide", OnPopupHide)
+        end
+    end
+    return complete
 end
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
+events:RegisterEvent("ADDON_LOADED")
 events:SetScript("OnEvent", function(self)
-    if Hook() then
-        self:UnregisterAllEvents()
-    else
-        Print("Equipment Manager popup not found on this client.")
-    end
+    if HookPopups() then self:UnregisterAllEvents() end
 end)
 
 SLASH_EQUIPICONSEARCH1 = "/eis"

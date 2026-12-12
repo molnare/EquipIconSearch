@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Equip Icon Search
-## Notes: Search icons by name when creating or editing an Equipment Manager set
+## Notes: Search icons by name when creating or editing equipment sets and macros
 ## Author: molnare
 ## Version: @project-version@
 ## SavedVariables: EquipIconSearchDB
