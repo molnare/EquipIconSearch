@@ -4,6 +4,8 @@ A World of Warcraft addon for **WoW Forever** that lets you search icons by name
 
 When the icon popup opens, a **Search Icons** window appears beside it. Type to filter, click an icon to select it, then press the popup's **Okay** as usual.
 
+![The Search Icons window beside the equipment set popup, filtered to icons matching "aura"](https://media.forgecdn.net/attachments/2379/721/untitled.png)
+
 ## Usage
 
 - **Search:** every word you type must appear in the icon's file name, in any order, and partial words count. `holy aura` finds `spell_holy_devotionaura`; `sword`, `plate`, `frost` or `warrior` narrow things down quickly. A number finds the icon with that file ID.
