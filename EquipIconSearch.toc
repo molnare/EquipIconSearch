@@ -1,6 +1,6 @@
 ## Interface: 16001
-## Title: Equip Icon Search
-## Notes: Search icons by name when creating or editing equipment sets and macros
+## Title: Searchable Icons
+## Notes: Search icons by name for equipment sets, macros, guild bank tabs and transmog outfits
 ## Author: molnare
 ## Version: @project-version@
 ## SavedVariables: EquipIconSearchDB

@@ -1,10 +1,12 @@
-# Equip Icon Search
+# Searchable Icons
 
-A World of Warcraft addon for **WoW Forever** that lets you search icons by name when you create or edit an Equipment Manager set or a macro.
+A World of Warcraft addon for **WoW Forever** that lets you search icons by name when you create or edit an Equipment Manager set, a macro, a transmog outfit or a guild bank tab (guild bank support is not yet tested in game).
 
 When the icon popup opens, a **Search Icons** window appears beside it. Type to filter, click an icon to select it, then press the popup's **Okay** as usual.
 
 ![The Search Icons window beside the equipment set popup, filtered to icons matching "aura"](https://media.forgecdn.net/attachments/2379/721/untitled.png)
+
+Formerly named **Equip Icon Search**; the addon folder is still called `EquipIconSearch`.
 
 ## Usage
 

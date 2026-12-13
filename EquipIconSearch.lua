@@ -1,13 +1,21 @@
--- Equip Icon Search: a searchable icon window beside Blizzard's icon popups for equipment sets and macros.
+-- Searchable Icons: a searchable icon window beside Blizzard's icon popups
+-- (equipment sets, macros, guild bank tabs, transmog outfits and bank tabs).
 -- Picking an icon selects it in Blizzard's popup; Blizzard's Okay button then saves as usual.
 local _, ns = ...
 
 local ICON_SIZE, ICON_GAP, COLS, ROWS = 36, 4, 7, 8
 local ROW_HEIGHT = ICON_SIZE + ICON_GAP
 
--- Blizzard popups we attach to. Both inherit IconSelectorPopupFrameTemplate.
--- MacroPopupFrame belongs to the load-on-demand Blizzard_MacroUI, so it may not exist at login.
-local POPUP_NAMES = { "GearManagerPopupFrame", "MacroPopupFrame" }
+-- Blizzard popups we attach to, as a global frame name followed by any child keys.
+-- All inherit IconSelectorPopupFrameTemplate. Most belong to load-on-demand Blizzard addons,
+-- so they may not exist at login (or at all on this client).
+local POPUP_PATHS = {
+    { "GearManagerPopupFrame" },
+    { "MacroPopupFrame" },
+    { "GuildBankPopupFrame" },
+    { "TransmogFrame", "OutfitPopup" },
+    { "BankPanel", "TabSettingsMenu" },
+}
 
 local win
 local activePopup   -- the popup the search window is currently serving
@@ -17,7 +25,7 @@ local results = {}  -- allIcons filtered by the current search
 local query = ""
 
 local function Print(msg)
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99EquipIconSearch|r: " .. tostring(msg))
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99Searchable Icons|r: " .. tostring(msg))
 end
 
 local function IsWanted()
@@ -250,14 +258,30 @@ local function UpdateToggles()
     end
 end
 
+-- Puts the window to the right of the popup, or to its left when only the left has room
+-- (the guild bank popup often sits against the right edge of the screen).
+local function PlaceWindow(popup)
+    win:ClearAllPoints()
+    local left, right = popup:GetLeft(), popup:GetRight()
+    if left and right then
+        -- The window is a child of the popup, so both share one scale; convert the screen width to it.
+        local screen = UIParent:GetWidth() * UIParent:GetEffectiveScale() / popup:GetEffectiveScale()
+        local needed = win:GetWidth() + 4
+        if right + needed > screen and left >= needed then
+            win:SetPoint("TOPRIGHT", popup, "TOPLEFT", -4, 0)
+            return
+        end
+    end
+    win:SetPoint("TOPLEFT", popup, "TOPRIGHT", 4, 0)
+end
+
 -- Shows the search window beside the active popup, or hides it when unwanted or no popup is open.
 local function Refresh()
     if activePopup and IsWanted() then
         if not win then CreateWindow() end
         win:SetParent(activePopup)
         win:SetFrameStrata("DIALOG")
-        win:ClearAllPoints()
-        win:SetPoint("TOPLEFT", activePopup, "TOPRIGHT", 4, 0)
+        PlaceWindow(activePopup)
         win:Show()
         UpdateGrid()
         win.searchBox:SetFocus()
@@ -289,7 +313,7 @@ local function CreateToggle(popup)
         button:SetFrameLevel(parent:GetFrameLevel() + 10)
     end
     button:SetScript("OnClick", function()
-        -- With both popups open, the window moves to the one whose button was clicked.
+        -- With several popups open, the window moves to the one whose button was clicked.
         if IsWanted() and activePopup ~= popup then
             activePopup = popup
             Refresh()
@@ -305,18 +329,26 @@ end
 local function OnPopupHide(popup)
     if activePopup ~= popup then return end
     activePopup = nil
-    -- Hand the window over if the other popup is still open.
+    -- Hand the window over if another popup is still open.
     for other in pairs(toggles) do
         if other ~= popup and other:IsVisible() then activePopup = other end
     end
     Refresh()
 end
 
+local function FindPopup(path)
+    local frame = _G[path[1]]
+    for i = 2, #path do
+        frame = frame and frame[path[i]]
+    end
+    return frame
+end
+
 -- Attaches to every popup that exists by now; returns true once all of them are attached.
 local function HookPopups()
     local complete = true
-    for _, name in ipairs(POPUP_NAMES) do
-        local popup = _G[name]
+    for _, path in ipairs(POPUP_PATHS) do
+        local popup = FindPopup(path)
         if not popup then
             complete = false
         elseif not toggles[popup] then
